@@ -1,0 +1,11 @@
+export const fInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format;
+export const fDec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
+export const fBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format;
+export const fBRLc = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 }).format;
+export const pct = (v) => fDec(v) + '%';
+export const dBR = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—');
+export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export const MESES_LONGOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+export const mesNome = (m) => `${MESES[+m.slice(5, 7) - 1]}/${m.slice(2, 4)}`;
+const STATUS_COR = { 'Proposta ganha': '#10B981', 'Proposta perdida': '#EF4444', 'Proposta emitida': '#2563EB', Pendente: '#FFA000' };
+export const corStatus = (s) => STATUS_COR[s] || '#94A3B8';
