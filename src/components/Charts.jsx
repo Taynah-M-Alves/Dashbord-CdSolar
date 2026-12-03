@@ -133,31 +133,65 @@ export const BarrasStatus = ({ status, data, aria }) => (
   <BarrasH status={status} data={data} label="status" value="qtd" fmt={fInt} color={(r) => corStatus(r.status)} aria={aria} />
 );
 
-// ---------- Linha: orçamentos por semana ----------
-export function LinhaSemana({ status, data }) {
+// ---------- Linha: orçamentos por dia do mês, somando os meses do filtro (curva suave, média, rolagem lateral) ----------
+export function LinhaDia({ status, data }) {
   return (
     <Grafico status={status} vazio={!data || !data.length}>
-      {(W, show, hide) => {
-        const rows = data.map((r) => ({ ...r, dt: new Date(r.semana + 'T00:00:00Z') }));
-        const H = 260, m = { t: 10, r: 14, b: 28, l: 40 };
-        const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.dt)).range([m.l, W - m.r]);
-        const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.qtd) || 1]).nice().range([H - m.b, m.t]);
-        const linha = d3.line().x((r) => x(r.dt)).y((r) => y(r.qtd));
-        return (
-          <svg width={W} height={H} role="img" aria-label="Linha com os orçamentos criados por semana">
-            <Grade scale={y} x1={m.l} x2={W - m.r} ticks={5} />
-            <EixoX scale={x} y={H - m.b} ticks={Math.max(2, Math.floor(W / 90))}
-              fmt={(t) => MESES[t.getUTCMonth()] + '/' + String(t.getUTCFullYear()).slice(2)} />
-            <EixoY scale={y} x={m.l} ticks={5} fmt={fInt} />
-            <path d={linha(rows)} fill="none" style={{ stroke: '#FFA000' }} strokeWidth={2.5} />
-            {rows.map((r) => (
-              <circle key={r.semana} cx={x(r.dt)} cy={y(r.qtd)} r={3.5} style={{ fill: '#FFA000' }}
-                onMouseMove={(ev) => show(ev, ['Semana de ' + dBR(r.semana), fInt(r.qtd) + ' orçamentos'])} onMouseLeave={hide} />
-            ))}
-          </svg>
-        );
-      }}
+      {(W, show, hide) => <LinhaDiaRolavel W={W} data={data} show={show} hide={hide} />}
     </Grafico>
+  );
+}
+function LinhaDiaRolavel({ W, data, show, hide }) {
+  const rolagem = useRef(null);
+  const rows = data;
+  const H = 260, m = { t: 14, b: 30 }, EIXO = 38, PASSO = 32, BORDA = 18;
+  const larg = Math.max(W - EIXO, (rows.length - 1) * PASSO + 2 * BORDA);
+  const x = d3.scaleLinear().domain([0, Math.max(1, rows.length - 1)]).range([BORDA, larg - BORDA]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.qtd) || 1]).nice().range([H - m.b, m.t]);
+  const media = d3.mean(rows, (r) => r.qtd) || 0;
+  const curva = d3.curveMonotoneX;
+  const linha = d3.line().curve(curva).x((r, i) => x(i)).y((r) => y(r.qtd));
+  const area = d3.area().curve(curva).x((r, i) => x(i)).y0(y(0)).y1((r) => y(r.qtd));
+  // Abre no dia 1; o resto fica arrastando para o lado quando não couber.
+  useLayoutEffect(() => { const el = rolagem.current; if (el) el.scrollLeft = 0; }, [rows.length, larg]);
+  // Arrastar com o mouse (além da barra de rolagem e do touch).
+  const arrasto = useRef(null);
+  const down = (ev) => { arrasto.current = { x: ev.clientX, s: rolagem.current.scrollLeft }; };
+  const move = (ev) => { if (arrasto.current) rolagem.current.scrollLeft = arrasto.current.s - (ev.clientX - arrasto.current.x); };
+  const up = () => { arrasto.current = null; };
+  return (
+    <div className="cd-dia">
+      <svg width={EIXO} height={H} className="cd-dia-eixo" aria-hidden="true">
+        {y.ticks(5).map((v) => <text key={v} x={EIXO - 8} y={y(v)} dy="0.32em" textAnchor="end">{fInt(v)}</text>)}
+      </svg>
+      <div className="cd-dia-scroll" ref={rolagem} onMouseDown={down} onMouseMove={move} onMouseUp={up} onMouseLeave={up}>
+        <svg width={larg} height={H} role="img" aria-label={'Curva com os orçamentos de cada dia do mês somando os meses do período; média de ' + fDec(media) + ' por dia'}>
+          <defs>
+            <linearGradient id="cd-dia-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFA000" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#FFA000" stopOpacity="0.04" />
+            </linearGradient>
+          </defs>
+          <g className="cd-dia-grade">
+            {y.ticks(5).map((v) => <line key={v} x1={0} x2={larg} y1={y(v)} y2={y(v)} />)}
+          </g>
+          <path d={area(rows)} fill="url(#cd-dia-grad)" />
+          <line className="cd-dia-media" x1={0} x2={larg} y1={y(media)} y2={y(media)} />
+          <path d={linha(rows)} fill="none" style={{ stroke: '#FFA000' }} strokeWidth={2.5} strokeLinejoin="round" />
+          {rows.map((r, i) => {
+            return (
+              <g key={r.dia}>
+                <text className="cd-dia-num" x={x(i)} y={H - m.b + 18} textAnchor="middle">{r.dia}</text>
+                <circle cx={x(i)} cy={y(r.qtd)} r={3} style={{ fill: '#FFA000' }} />
+                <rect x={x(i) - PASSO / 2} y={m.t} width={PASSO} height={H - m.t - m.b} fill="transparent"
+                  onMouseMove={(ev) => show(ev, ['Dia ' + String(r.dia).padStart(2, '0') + ' (soma de ' + r.meses + (r.meses === 1 ? ' mês)' : ' meses)'), fInt(r.qtd) + ' orçamentos', 'Média dos dias: ' + fDec(media)])}
+                  onMouseLeave={hide} />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
   );
 }
 

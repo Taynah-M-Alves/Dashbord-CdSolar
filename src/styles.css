@@ -170,3 +170,16 @@ body { padding: 16px; font-family: var(--font-anthropic-sans); }
 @keyframes cdGira { to { transform: rotate(360deg); } }
 @media (max-width: 640px) { .cd-sync { align-items: flex-start; } .cd-sync-info { text-align: left; } }
 @media print { .cd-syncbtn { display: none; } }
+
+/* Gráfico de orçamentos por dia: eixo Y fixo e área rolável na horizontal */
+.cd-dia { display: flex; align-items: flex-start; width: 100%; }
+.cd-dia-eixo { flex: none; }
+.cd-dia-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; cursor: grab; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: #5B7CA6 #1C3B68; }
+.cd-dia-scroll:active { cursor: grabbing; }
+.cd-dia-scroll::-webkit-scrollbar { height: 8px; }
+.cd-dia-scroll::-webkit-scrollbar-track { background: #1C3B68; border-radius: 4px; }
+.cd-dia-scroll::-webkit-scrollbar-thumb { background: #5B7CA6; border-radius: 4px; }
+.cd-dia-grade line { stroke: #2A4A75; stroke-dasharray: 3 4; }
+.cd-dia-media { stroke: #FDE68A; stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.8; }
+.cd-chart .cd-dia-num { fill: #F8FAFC; font-weight: 600; font-size: 11px; }
+.cd-chart .cd-dia-mes { fill: #9FB0C6; font-size: 11px; }

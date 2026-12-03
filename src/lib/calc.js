@@ -75,10 +75,13 @@ export function calcular(orcamentos, p) {
 
   const kpis = { periodo_ini: per.ini, periodo_fim: per.fim, dias_uteis: per.dias, ...resumo(f, per.dias) };
 
-  const por_semana = Array.from(
-    d3.rollup(f, (v) => v.length, (r) => d3.utcFormat('%Y-%m-%d')(d3.utcMonday.floor(new Date(r.data_criacao + 'T00:00:00Z')))),
-    ([semana, qtd]) => ({ semana, qtd }),
-  ).sort((a, b) => d3.ascending(a.semana, b.semana));
+  // Orçamentos por dia do mês: o dia 1 soma 01/01, 01/02, 01/03...; o dia 2 soma 02/01, 02/02... (só os meses do filtro).
+  const contDia = d3.rollup(f, (v) => v.length, (r) => Number(r.data_criacao.slice(8, 10)));
+  const mesesFiltro = Array.from(new Set(f.map((r) => r.data_criacao.slice(0, 7))));
+  const diasNoMes = (am) => new Date(Date.UTC(Number(am.slice(0, 4)), Number(am.slice(5, 7)), 0)).getUTCDate();
+  const por_dia = f.length
+    ? d3.range(1, 32).map((dia) => ({ dia, qtd: contDia.get(dia) || 0, meses: mesesFiltro.filter((am) => diasNoMes(am) >= dia).length }))
+    : [];
 
   const por_mes = Array.from(d3.group(f, (r) => r.data_criacao.slice(0, 7)), ([mes, rows]) => {
     const s = resumo(rows, 0);
@@ -104,5 +107,5 @@ export function calcular(orcamentos, p) {
     perfil_status = porStatus(g.get(consultor));
   }
 
-  return { kpis, por_status: porStatus(f), por_semana, por_mes, por_consultor, perfil, perfil_status };
+  return { kpis, por_status: porStatus(f), por_dia, por_mes, por_consultor, perfil, perfil_status };
 }
