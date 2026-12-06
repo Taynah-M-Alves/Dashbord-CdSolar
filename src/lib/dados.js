@@ -5,7 +5,9 @@ import { csvParse } from 'd3';
 
 function urlPlanilha(s) {
   return 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(s.id) +
-    '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(s.gid || '0') + '&_=' + Date.now();
+    '/gviz/tq?tqx=out:csv&' +
+    (s.gid ? 'gid=' + encodeURIComponent(s.gid) : 'sheet=' + encodeURIComponent(s.aba || 'Orçamentos')) +
+    '&_=' + Date.now();
 }
 function titulo(v) {
   v = (v || '').trim(); if (!v) return null;

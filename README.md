@@ -11,8 +11,11 @@ Precisa do [Node.js](https://nodejs.org) 20.19 ou mais novo (recomendado: versã
 ```bash
 cd react
 npm install      # só na primeira vez
+cp .env.example .env   # só na primeira vez; preencha VITE_SHEET_ID (no Windows: copy .env.example .env)
 npm run dev      # abre http://localhost:5173 no navegador
 ```
+
+Mudanças no `.env` só valem depois de parar e rodar `npm run dev` de novo (ou um novo `npm run build`).
 
 ## Publicar
 
@@ -27,7 +30,8 @@ servidor da empresa). Para testar o build localmente: `npm run preview`.
 
 | O quê | Arquivo |
 |---|---|
-| Planilha, aba (`gid`), tempo de recarga, CSV de reserva | `src/config.js` |
+| Planilha (id, aba, `gid`, formato) e tempo de recarga | `.env` (modelo em `.env.example`) |
+| CSV de reserva e uso das variáveis | `src/config.js` |
 | Mínimo de orçamentos para os rankings de taxa no Modo TV (`TV_MIN`) | `src/config.js` |
 | Leitura da planilha e conversão do layout do CRM (cliente vira código anônimo) | `src/lib/dados.js` |
 | Cálculo dos indicadores (conversão, dias úteis, ticket médio etc.) | `src/lib/calc.js` |
@@ -43,6 +47,8 @@ Os indicadores e as regras (status "em aberto", dias úteis de segunda a sexta, 
 orçamentos no Modo TV) estão descritos no README da pasta principal.
 
 ## Dados e LGPD
+
+O id da planilha fica no `.env`, fora do git. Ele não é secreto de verdade: o Vite embute as variáveis `VITE_` no JavaScript do build, e quem abrir o painel consegue ver. Não coloque senhas nem chaves de API no `.env` deste painel.
 
 A planilha precisa estar compartilhada como "Qualquer pessoa com o link pode ver". Nome, telefone e
 CPF/CNPJ de clientes não entram no painel: o cliente vira um código anônimo. Publique o build apenas
